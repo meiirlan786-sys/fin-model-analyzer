@@ -1,0 +1,60 @@
+# Конфигурация аудитора финансовой модели (меняется под конкретную модель, код не трогаем)
+tolerance: 0.001
+timeline:
+  years_row: 6          # строка с годами
+  dates_row: 5          # строка с датами окончания периодов
+  first_col: 3          # C
+  reference_sheet: "02_Gen_Assumptions"
+  skip_sheets: ["00_Cover", "01_Lists", "16_Result"]
+cover:
+  sheet: "00_Cover"
+  scenario_cell: "B19"
+  scenario_number_cell: "B20"
+  final_year_cell: "B18"
+  valuation_date_cell: "B15"
+  scenario_list: ["01_Lists", "A4:A6"]
+results_sheet: "16_Result"
+dcf_sheet: "16_DCF"
+labels:                 # как искать строки по подписи в колонке A
+  fcf: "^Free cash flow nominal"
+  cum_fcf: "^Cumulative undiscounted project FCF"
+  pv: "^Present value of project free cash flow"
+  cum_pv: "^Cumulative discounted project FCF"
+  wacc_row: "^Project WACC"
+  disc_period: "^Discount period"
+  disc_factor: "^Discount factor"
+  capex_cash: "^Cash project CAPEX"
+  revenue: "^Oil revenue"
+  total_cost: "^Total cost"
+  fiscal: "^Total petroleum fiscal charges"
+  cit: "^CIT without leverage"
+  wc: "^Change in net working capital"
+  res_npv: "^Project NPV"
+  res_irr: "^Project IRR"
+  res_payback: "^Payback pe\\w*d"
+  res_dpayback: "^Discounted payback pe\\w*d"
+  res_capex: "^Total cash project CAPEX"
+  res_peak: "^Peak funding requirement"
+  res_decision: "^Decision"
+  res_irr_minus_wacc: "^IRR less project WACC"
+  total_assets: "^Total assets"
+  total_le: "^Total (liabilities and equity|equity and liabilities)"
+  net_income_is: "^Net (profit|income)"
+levers:                 # сценарные рычаги: (подпись выбранной строки в 02_Gen_Assumptions)
+  - "First oil delay"
+  - "Inflation adjustment"
+  - "Scenario multiplier"
+  - "USD/KZT multiplier"
+  - "Project discount rate / WACC"
+  - "2P Recoverable Reserves"
+allowed_literals: [0, 1, 100, 1000]   # числа, допустимые внутри формул
+plausibility:
+  opex_usd_per_bbl: [3, 40]
+  ebitda_margin: [0.2, 0.95]
+  tax_rate: [0, 0.4]
+stress:
+  brent_row_label: "^Scenario multiplier base"
+  wacc_row_label: "^Project discount rate / WACC base"
+  delay_row_label: "^First oil delay base"
+  capex_mult_label: "CAPEX multiplier base"
+  sens_steps: [-0.2, -0.1, 0.1, 0.2]
