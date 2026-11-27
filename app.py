@@ -189,7 +189,7 @@ def guide(title, tips):
 
 
 st.markdown("""<style>
-.guide{position:fixed;right:18px;bottom:16px;z-index:1000;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px}
+.guide{position:fixed;right:18px;bottom:64px;z-index:1000;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px}
 .guide summary{list-style:none;cursor:pointer;width:64px;height:64px;border-radius:50%;background:#fff;
   box-shadow:0 4px 14px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;transition:transform .15s}
 .guide summary::-webkit-details-marker{display:none}
