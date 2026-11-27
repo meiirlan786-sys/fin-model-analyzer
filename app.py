@@ -55,6 +55,16 @@ def audit_cached(digest, path, recalc):
     return pipeline.run_audit(path, load_cached(digest, path), recalc)
 
 
+@st.cache_resource(show_spinner=False)
+def recalc_engine():
+    """Есть ли чем пересчитать модель (в облаке Streamlit — нет)."""
+    try:
+        from auditor.scenarios import engine
+        return engine()
+    except Exception:
+        return None
+
+
 def save_upload(data, name):
     d = os.path.join(tempfile.gettempdir(), "fma_uploads"); os.makedirs(d, exist_ok=True)
     digest = hashlib.md5(data).hexdigest()
@@ -65,7 +75,28 @@ def save_upload(data, name):
 
 
 # ---------------- боковая панель ----------------
+def brand_html():
+    """Логотип KBTU и имя автора в левом верхнем углу. Если положить assets/kbtu_logo.png, будет настоящий логотип."""
+    import base64
+    p = os.path.join(pipeline.ROOT, "assets", "kbtu_logo.png")
+    if os.path.exists(p):
+        logo = f"<img src='data:image/png;base64,{base64.b64encode(open(p, 'rb').read()).decode()}' alt='KBTU'>"
+    else:
+        logo = "<span class='kbtu-mark'>KBTU</span>"
+    return f"<div class='brand'>{logo}<div><b>Meiirlan</b><span>KBTU · Financial Modelling</span></div></div>"
+
+
+st.markdown("""<style>
+.brand{display:flex;align-items:center;gap:10px;margin:-8px 0 6px 0}
+.brand img{height:42px;width:auto}
+.brand .kbtu-mark{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 9px;border-radius:8px;
+  background:#1f3a8a;color:#fff;font-weight:800;letter-spacing:.06em;font-size:.95rem}
+.brand b{display:block;font-size:1rem;line-height:1.2}
+.brand span{font-size:.78rem;opacity:.7}
+</style>""", unsafe_allow_html=True)
+
 with st.sidebar:
+    st.markdown(brand_html(), unsafe_allow_html=True)
     st.title("📊 Financial Model Analyzer")
     st.caption("Автоматический аудит и анализ инвестиционной модели в Excel")
     up = st.file_uploader("Загрузите финансовую модель (.xlsx / .xlsm)", type=["xlsx", "xlsm"])
@@ -90,8 +121,13 @@ with st.sidebar:
         wacc_pp = st.slider("WACC: ± п.п.", 0.0, 0.06, 0.02, 0.005)
     with st.expander("Аудит"):
         run_audit = st.checkbox("Выполнить 52 проверки аудита", True)
-        recalc = st.checkbox("Сценарные тесты самой модели (пересчёт, ~1 мин)", False,
-                             help="Переключает сценарии и стресс-вводные в копии файла и пересчитывает её в LibreOffice или MS Excel (Windows)")
+        if recalc_engine():
+            recalc = st.checkbox("Сценарные тесты самой модели (пересчёт, ~1 мин)", False,
+                                 help="Переключает сценарии и стресс-вводные в копии файла и пересчитывает её в LibreOffice или MS Excel (Windows)")
+        else:
+            recalc = False
+            st.caption("Сценарные тесты с пересчётом доступны при локальном запуске с MS Excel или LibreOffice. "
+                       "Остальные проверки и весь анализ работают.")
 
 if up is not None:
     digest, path = save_upload(up.getvalue(), up.name)

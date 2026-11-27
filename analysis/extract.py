@@ -101,6 +101,27 @@ def find_timeline(ws, max_row=40, max_col=12):
     return None
 
 
+LABEL_COLS = 5          # подписи ищем в первых колонках (A…E), а не только в A
+
+
+def _is_label(v):
+    """Текст-подпись: есть буквы и это не код вида «1.2» / «A»."""
+    return isinstance(v, str) and len(v.strip()) > 2 and re.search(r"[A-Za-zА-Яа-яЁё]", v) is not None
+
+
+def row_label(ws, r, stop_col):
+    """Подпись и единицы строки, где бы они ни стояли левее данных.
+    Подпись — первый текст в колонках A…E (до начала данных), единицы — последний короткий текст после неё."""
+    texts = [(c, ws.cell(r, c).value.strip()) for c in range(1, min(stop_col, LABEL_COLS + 1))
+             if isinstance(ws.cell(r, c).value, str) and ws.cell(r, c).value.strip()]
+    labels = [(c, t) for c, t in texts if _is_label(t)]
+    if not labels:
+        return None, "", None
+    c_lab, lab = labels[0]
+    after = [t for c, t in texts if c > c_lab and len(t) <= 25]
+    return lab, (after[-1] if after else ""), c_lab
+
+
 class ModelData:
     """Индекс всех числовых строк модели, выровненных по общей шкале лет."""
 
@@ -145,10 +166,9 @@ class ModelData:
         for s, (yr, c0, ys) in self.timelines.items():
             ws = self.wb[s]
             for r in range(yr + 1, ws.max_row + 1):
-                lab = ws.cell(r, 1).value
-                if not isinstance(lab, str) or not lab.strip():
+                lab, unit, _ = row_label(ws, r, c0)
+                if not lab:
                     continue
-                unit = ws.cell(r, 2).value if c0 > 2 else None
                 vals = [0.0] * len(self.years); n_num = 0; nz = 0
                 for j, y in enumerate(ys):
                     v = ws.cell(r, c0 + j).value
@@ -156,18 +176,17 @@ class ModelData:
                         vals[ypos[y]] = float(v); n_num += 1
                         if abs(v) > 1e-12: nz += 1
                 if n_num >= max(2, len(ys) // 2):
-                    self.lines.append(Line(f"{s}!{r}", s, r, lab.strip(), str(unit).strip() if isinstance(unit, str) else "",
-                                           vals, nz, self.named.get((s, r))))
-        # скаляры (итоговые листы без шкалы): подпись в A, число в B/C
+                    self.lines.append(Line(f"{s}!{r}", s, r, lab, unit, vals, nz, self.named.get((s, r))))
+        # скаляры (итоговые листы без шкалы): подпись в одной из первых колонок, число в следующих двух
         for ws in self.wb:
             for r in range(1, min(ws.max_row, 400) + 1):
-                lab = ws.cell(r, 1).value
-                if not isinstance(lab, str):
+                lab, _, c_lab = row_label(ws, r, LABEL_COLS + 1)
+                if not lab:
                     continue
-                for c in (2, 3):
+                for c in (c_lab + 1, c_lab + 2):
                     v = ws.cell(r, c).value
                     if _num(v):
-                        self.scalars.append(Line(f"{ws.title}!{r}", ws.title, r, lab.strip(), "", [float(v)], 1, self.named.get((ws.title, r))))
+                        self.scalars.append(Line(f"{ws.title}!{r}", ws.title, r, lab, "", [float(v)], 1, self.named.get((ws.title, r))))
                         break
 
     def _dominant_unit(self):
