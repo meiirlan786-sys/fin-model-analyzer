@@ -95,6 +95,43 @@ st.markdown("""<style>
 .brand span{font-size:.78rem;opacity:.7}
 </style>""", unsafe_allow_html=True)
 
+OWL_SVG = """<svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">
+<ellipse cx="32" cy="38" rx="21" ry="22" fill="#1f3a8a"/><ellipse cx="32" cy="44" rx="13" ry="14" fill="#dbe6ff"/>
+<path d="M13 22 L19 10 L25 19 Z M51 22 L45 10 L39 19 Z" fill="#1f3a8a"/>
+<circle cx="24" cy="29" r="8.5" fill="#fff"/><circle cx="40" cy="29" r="8.5" fill="#fff"/>
+<circle cx="24" cy="29" r="8.5" fill="none" stroke="#eda100" stroke-width="2.2"/><circle cx="40" cy="29" r="8.5" fill="none" stroke="#eda100" stroke-width="2.2"/>
+<path d="M32.5 29 h-1" stroke="#eda100" stroke-width="2.2"/>
+<circle cx="25" cy="30" r="3.6" fill="#111"/><circle cx="41" cy="30" r="3.6" fill="#111"/>
+<circle cx="26.2" cy="28.8" r="1.1" fill="#fff"/><circle cx="42.2" cy="28.8" r="1.1" fill="#fff"/>
+<path d="M29 36 L32 41 L35 36 Z" fill="#eda100"/>
+<path d="M24 52 v-4 M29 52 v-7 M34 52 v-5 M39 52 v-9" stroke="#1baf7a" stroke-width="2.6" stroke-linecap="round"/>
+</svg>"""
+
+
+def guide(title, tips):
+    """Персонаж-помощник в правом нижнем углу: сова-аналитик с короткими подсказками. Клик по сове сворачивает облачко."""
+    items = "".join(f"<li>{t}</li>" for t in tips)
+    st.markdown(f"""<details class="guide" open><summary title="Помощник: нажмите, чтобы свернуть или открыть">{OWL_SVG}</summary>
+<div class="bubble"><div class="gt">{title}</div><ol>{items}</ol><div class="hint">Нажмите на сову, чтобы скрыть подсказку</div></div></details>""",
+                unsafe_allow_html=True)
+
+
+st.markdown("""<style>
+.guide{position:fixed;right:18px;bottom:16px;z-index:1000;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px}
+.guide summary{list-style:none;cursor:pointer;width:64px;height:64px;border-radius:50%;background:#fff;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary:hover{transform:scale(1.06)}
+.guide .bubble{position:absolute;right:0;bottom:76px;width:290px;background:#fff;color:#1f2937;border-radius:12px;
+  padding:12px 14px 10px;box-shadow:0 6px 22px rgba(0,0,0,.2);font-size:.86rem;line-height:1.4}
+.guide .bubble:after{content:"";position:absolute;right:26px;bottom:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+.guide .bubble .gt{font-weight:700;margin-bottom:4px;font-size:.92rem}
+.guide .bubble ol{margin:0 0 4px 0;padding-left:18px}
+.guide .bubble li{margin:2px 0}
+.guide .hint{font-size:.72rem;color:#6b7280}
+@media (max-width:640px){.guide .bubble{width:min(290px,calc(100vw - 36px))}}
+</style>""", unsafe_allow_html=True)
+
 with st.sidebar:
     st.markdown(brand_html(), unsafe_allow_html=True)
     st.title("📊 Financial Model Analyzer")
@@ -145,6 +182,10 @@ else:
 5. **Риски** — торнадо, двухфакторные таблицы, точки безубыточности, сценарии, Монте-Карло.
 6. **Решение** — инвестировать / с условиями / нет, с обоснованием. Выгрузка отчёта в Excel и JSON.
 """)
+    guide("Привет! Я помогу начать 👋", [
+        "Слева нажмите <b>Upload</b> и загрузите модель Excel (.xlsx / .xlsm).",
+        "Нет своей модели? Выберите <b>демо-модель</b> в списке слева.",
+        "Подождите 10–30 секунд: я найду структуру, проведу аудит и посчитаю NPV."])
     st.stop()
 
 settings = dict(wacc=wacc, cit_rate=cit, mc_n=mc_n, price_sd=price_sd, volume_sd=volume_sd, capex_max=capex_max,
@@ -167,6 +208,14 @@ cur = o["currency"]; m = o.get("metrics"); d = o["decision"]
 
 st.title(f"📊 {md.meta.get('Project name') or md.meta.get(md.sheets[0]) or fname}")
 st.caption(f"Файл: **{fname}** · листов: {len(md.sheets)} · шкала: {md.years[0]}–{md.years[-1] if md.years else ''} · валюта модели: **{cur or 'не определена'}**")
+
+guide("Модель загружена ✅ Что дальше:", [
+    "<b>🏁 Решение</b>: итог — инвестировать или нет, и почему.",
+    "<b>🗂 Структура</b>: если строка найдена неверно, выберите правильную, всё пересчитается.",
+    "<b>🔍 Аудит</b>: ошибки модели со ссылками на ячейки.",
+    "<b>🎯 Чувствительность</b>, <b>🧭 Сценарии</b>, <b>🎲 Монте-Карло</b>: риски проекта.",
+    "<b>⬇️ Отчёт</b>: скачайте полный отчёт в Excel.",
+    "WACC, налог и параметры риска меняются слева."])
 
 tabs = st.tabs(["🏁 Решение", "🗂 Структура", "🔍 Аудит", "💰 Оценка DCF", "📈 Фин. анализ", "🎯 Чувствительность", "🧭 Сценарии", "🎲 Монте-Карло", "⬇️ Отчёт"])
 
